@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PCHLI TARG BLOKHAUZ 3</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            background: #000; 
+            color: #fff; 
+            font-family: 'Courier New', 'Courier', monospace; 
+            font-size: 14px; 
+            line-height: 1.2;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            padding: 10px;
+        }
+        #container {
+            position: relative;
+            width: fit-content;
+            height: fit-content;
+        }
+        #screen { 
+            width: 100ch;
+            height: 50em;
+            overflow: hidden;
+            white-space: pre;
+            padding: 0;
+            margin: 0;
+            box-sizing: border-box;
+            position: relative;
+        }
+        #content {
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+        #content::-webkit-scrollbar { width: 8px; }
+        #content::-webkit-scrollbar-track { background: #000; }
+        #content::-webkit-scrollbar-thumb { background: #0f0; }
+        /* Curses color pairs */
+        .c-splash { background: #f0f; color: #fff; }      /* WHITE on MAGENTA */
+        .c-logo { background: #f0f; color: #ff0; font-weight: bold; } /* YELLOW on MAGENTA */
+        .c-header { background: #0ff; color: #000; }      /* BLACK on CYAN */
+        .c-panel { background: #00f; color: #fff; }       /* WHITE on BLUE */
+        .c-cena { background: #000; color: #ff0; font-weight: bold; } /* YELLOW on BLACK */
+        .c-pipboy { background: #000; color: #0f0; }      /* GREEN on BLACK */
+        .c-highlight { background: #0f0; color: #000; }   /* BLACK on GREEN */
+        .c-danger { background: #000; color: #f00; }      /* RED on BLACK */
+        .c-text { background: #000; color: #fff; }        /* WHITE on BLACK */
+        .c-deco { background: #000; color: #f0f; }        /* MAGENTA on BLACK */
+        .c-art { background: #000; color: #0ff; }         /* CYAN on BLACK */
+        .c-price-box { background: #ff0; color: #000; }   /* BLACK on YELLOW */
+    </style>
+</head>
+<body>
+    <div id="container">
+        <pre id="screen"><div id="content"></div></pre>
+    </div>
+    <script src="js/app.js"></script>
+</body>
+</html>
