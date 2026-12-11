@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TVP INFO ASCII Stream — Pchli Targ Blokhauz 3</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            color: #0f0;
+            font-family: 'Courier New', monospace;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: #00ff00;
+            color: #000;
+            padding: 10px 20px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 24px;
+            margin-bottom: 20px;
+            letter-spacing: 2px;
+        }
+
+        .main-content {
+            display: flex;
+            gap: 20px;
+            height: calc(100vh - 160px);
+        }
+
+        .tv-frame {
+            flex: 1;
+            background: #111;
+            border: 4px solid #0f0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 20px #0f0;
+        }
+
+        .screen-container {
+            flex: 1;
+            background: #000;
+            border: 2px solid #0a0;
+            padding: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #ascii-output {
+            font-family: 'Courier New', monospace;
+            font-size: 8px;
+            line-height: 8px;
+            white-space: pre;
+            color: #0f0;
+            text-shadow: 0 0 5px #0f0;
+            overflow: hidden;
+        }
+
+        #ascii-output.color-mode {
+            color: inherit;
+            text-shadow: none;
+        }
+
+        #ascii-output span {
+            white-space: pre;
+        }
+
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: #0f0;
+            color: #000;
+            border: 2px solid #0f0;
+            padding: 10px 20px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #000;
+            color: #0f0;
+            box-shadow: 0 0 10px #0f0;
+        }
+
+        button:disabled {
+            background: #333;
+            color: #666;
+            border-color: #333;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .status {
+            padding: 10px;
+            background: #001a00;
+            border: 1px solid #0a0;
+            margin-top: 10px;
+            font-size: 12px;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 10px;
+            animation: pulse 1s infinite;
+        }
+
+        .status-indicator.live {
+            background: #0f0;
+            box-shadow: 0 0 10px #0f0;
+        }
+
+        .status-indicator.offline {
+            background: #f00;
+            box-shadow: 0 0 10px #f00;
+            animation: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .settings-panel {
+            width: 300px;
+            background: #001a00;
+            border: 2px solid #0a0;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .setting-group {
+            margin-bottom: 20px;
+        }
+
+        .setting-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 12px;
+            color: #0f0;
+        }
+
+        input[type="text"],
+        input[type="range"],
+        select {
+            width: 100%;
+            background: #000;
+            border: 1px solid #0a0;
+            color: #0f0;
+            padding: 5px;
+            font-family: 'Courier New', monospace;
+        }
+
+        input[type="range"] {
+            accent-color: #0f0;
+        }
+
+        .setting-value {
+            display: inline-block;
+            margin-left: 10px;
+            color: #0f0;
+        }
+
+        canvas, video {
+            display: none;
+        }
+
+        .info {
+            font-size: 10px;
+            color: #0a0;
+            margin-top: 10px;
+            padding: 10px;
+            background: #001100;
+            border: 1px solid #0a0;
+        }
+
+        .ascii-chars-preview {
+            font-size: 14px;
+            padding: 10px;
+            background: #000;
+            border: 1px solid #0a0;
+            margin-top: 5px;
+            text-align: center;
+        }
+
+        @media (max-width: 1000px) {
+            .main-content {
+                flex-direction: column;
+            }
+            
+            .settings-panel {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            ▓▒░ TVP INFO ASCII STREAM — BLOKHAUZ 3 ░▒▓
+        </header>
+
+        <div class="main-content">
+            <div class="tv-frame">
+                <div class="screen-container">
+                    <div id="ascii-output">
+                        ░▒▓█▓▒░ OCZEKIWANIE NA STREAM ░▒▓█▓▒░
+                    </div>
+                </div>
+
+                <div class="controls">
+                    <button id="btn-start">▶ START STREAM</button>
+                    <button id="btn-stop" disabled>⬛ STOP</button>
+                    <button id="btn-mute" title="Wycisz/Włącz dźwięk">🔊 DŹWIĘK</button>
+                    <button id="btn-snapshot">📷 SNAPSHOT</button>
+                    <button id="btn-fullscreen">⛶ FULLSCREEN</button>
+                </div>
+
+                <div class="status">
+                    <span class="status-indicator offline" id="status-indicator"></span>
+                    <span id="status-text">OFFLINE</span>
+                    <span style="float: right;">FPS: <span id="fps-display">0</span></span>
+                </div>
+
+                <div class="info">
+                    <strong>INSTRUKCJE:</strong><br>
+                    1. Wybierz źródło (kamera/kanał/URL/plik)<br>
+                    2. Kliknij START STREAM<br>
+                    3. Dostosuj tryb kolorów (mono/kolor)<br>
+                    4. Kontroluj dźwięk przyciskiem 🔊<br>
+                    5. Eksperymentuj z ustawieniami!<br>
+                    <br>
+                    <strong>NOWOŚĆ:</strong> Kolorowy ASCII + DŹWIĘK! 🎵
+                </div>
+            </div>
+
+            <div class="settings-panel">
+                <h3>⚙ USTAWIENIA</h3>
+                
+                <div class="setting-group">
+                    <label for="stream-source">ŹRÓDŁO VIDEO:</label>
+                    <select id="stream-source">
+                        <option value="webcam">📷 Kamera (testuj natychmiast!)</option>
+                        <option value="channel">📺 Kanał TV (HLS)</option>
+                        <option value="url">🌐 Własny URL streamu</option>
+                        <option value="file">📁 Lokalny plik wideo</option>
+                    </select>
+                </div>
+
+                <div class="setting-group" id="channel-group" style="display: none;">
+                    <label for="tv-channel">WYBIERZ KANAŁ:</label>
+                    <select id="tv-channel">
+                        <optgroup label="🇵🇱 Polskie Kanały (zweryfikowane)">
+                            <option value="https://dash4.antik.sk/live/test_tvp_info/playlist.m3u8">TVP INFO</option>
+                            <option value="https://stream.4fun.tv:8888/sd/4fun_sd_high.m3u8">4 Fun TV</option>
+                            <option value="https://emisja.btb.j00r.us/iptv/session/1/live.m3u8">BTB HD</option>
+                            <option value="https://echo24new.pl/LiveAppStreamECHO24/streams/GL0VksiIgQUS1672825288490.m3u8">Echo24</option>
+                            <option value="https://6034e09794f07.streamlock.net/tv/dlaCiebieTv/playlist.m3u8">dlaCiebie.tv</option>
+                            <option value="https://n22.gmpanel.site/hls/5-27/index.m3u8">Radio 357</option>
+                            <option value="https://stream.t.net.pl/tvts/tvts.stream/playlist.m3u8">TV Toruń</option>
+                            <option value="https://stream.ock.pl/hls/ock.m3u8">TV Olsztyn</option>
+                            <option value="https://stream.nadarzyn.tv:8080/hls/live.m3u8">TV Nadarzyn</option>
+                            <option value="https://tvregionalna24.pl/hls/live.m3u8">TV Regionalna 24</option>
+                        </optgroup>
+                        <optgroup label="🇵🇱 Więcej polskich kanałów">
+                            <option value="https://stream.nadarzyn.tv:8080/hls/live_hi/index.m3u8">TV Nadarzyn HD</option>
+                            <option value="https://stream10.shoutcastsolutions.com:8600/hls/livestream/index.m3u8">Polskie Radio RDC</option>
+                            <option value="https://live.onet.tv/4151-tv2/out.m3u8">TV2 Małopolska</option>
+                            <option value="https://fhd-stream1.tvp.pl/out/u/tvpregionalnabielska.m3u8">TVP Bielska</option>
+                            <option value="https://fhd-stream1.tvp.pl/out/u/tvpregionalnagdanska.m3u8">TVP Gdańska</option>
+                            <option value="https://fhd-stream1.tvp.pl/out/u/tvpregionalnawroclawska.m3u8">TVP Wrocławska</option>
+                            <option value="https://fhd-stream1.tvp.pl/out/u/tvpregionalnakrakowska.m3u8">TVP Krakowska</option>
+                        </optgroup>
+                        <optgroup label="🌍 Testowe (zawsze działają)">
+                            <option value="https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8">Big Buck Bunny (HLS)</option>
+                            <option value="https://cph-p2p-msl.akamaized.net/hls/live/2000341/test/master.m3u8">Test Stream 1</option>
+                            <option value="https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8">Sintel (HLS)</option>
+                        </optgroup>
+                        <optgroup label="🎬 Demo Video (MP4)">
+                            <option value="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4">Big Buck Bunny</option>
+                            <option value="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4">Elephants Dream</option>
+                            <option value="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4">For Bigger Blazes</option>
+                        </optgroup>
+                    </select>
+                    <small style="font-size: 10px; color: #0a0; display: block; margin-top: 5px;">
+                        ✓ Zweryfikowane kanały HLS kompatybilne z przeglądarką
+                    </small>
+                </div>
+
+                <div class="setting-group" id="url-group" style="display: none;">
+                    <label for="stream-url">URL STREAMU:</label>
+                    <input type="text" id="stream-url" 
+                           value="https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
+                           placeholder="https://...">
+                    <small style="font-size: 10px; color: #0a0; display: block; margin-top: 5px;">
+                        Wklej URL streamu HLS (.m3u8) lub wideo (.mp4)
+                    </small>
+                </div>
+
+                <div class="setting-group" id="file-group" style="display: none;">
+                    <label for="file-input">WYBIERZ PLIK:</label>
+                    <input type="file" id="file-input" accept="video/*" 
+                           style="padding: 10px; cursor: pointer;">
+                </div>
+
+                <div class="setting-group">
+                    <label for="ascii-width">SZEROKOŚĆ ASCII:</label>
+                    <input type="range" id="ascii-width" min="40" max="200" value="120">
+                    <span class="setting-value" id="width-value">120</span>
+                </div>
+
+                <div class="setting-group">
+                    <label for="ascii-height">WYSOKOŚĆ ASCII:</label>
+                    <input type="range" id="ascii-height" min="20" max="100" value="50">
+                    <span class="setting-value" id="height-value">50</span>
+                </div>
+
+                <div class="setting-group">
+                    <label for="font-size">ROZMIAR CZCIONKI:</label>
+                    <input type="range" id="font-size" min="4" max="16" value="8">
+                    <span class="setting-value" id="font-value">8px</span>
+                </div>
+
+                <div class="setting-group">
+                    <label for="brightness">JASNOŚĆ:</label>
+                    <input type="range" id="brightness" min="0" max="200" value="100">
+                    <span class="setting-value" id="brightness-value">100%</span>
+                </div>
+
+                <div class="setting-group">
+                    <label for="contrast">KONTRAST:</label>
+                    <input type="range" id="contrast" min="0" max="200" value="100">
+                    <span class="setting-value" id="contrast-value">100%</span>
+                </div>
+
+                <div class="setting-group">
+                    <label for="volume">🔊 GŁOŚNOŚĆ:</label>
+                    <input type="range" id="volume" min="0" max="100" value="80">
+                    <span class="setting-value" id="volume-value">80%</span>
+                </div>
+
+                <div class="setting-group">
+                    <label for="charset">ZESTAW ZNAKÓW:</label>
+                    <select id="charset">
+                        <option value="standard">Standard (10)</option>
+                        <option value="detailed">Szczegółowy (20)</option>
+                        <option value="blocks">Bloki (10)</option>
+                        <option value="simple">Prosty (5)</option>
+                    </select>
+                    <div class="ascii-chars-preview" id="charset-preview"> .:-=+*#%@</div>
+                </div>
+
+                <div class="setting-group">
+                    <label for="color-mode">TRYB KOLORÓW:</label>
+                    <select id="color-mode">
+                        <option value="mono">Monochromatyczny (ASCII)</option>
+                        <option value="color">Kolorowy (ANSI)</option>
+                    </select>
+                </div>
+
+                <div class="setting-group" id="mono-settings">
+                    <label for="color-scheme">SCHEMAT KOLORÓW:</label>
+                    <select id="color-scheme">
+                        <option value="green">Zielony (Matrix)</option>
+                        <option value="amber">Bursztynowy (Amber)</option>
+                        <option value="white">Biały</option>
+                        <option value="cyan">Cyjan</option>
+                        <option value="red">Czerwony</option>
+                    </select>
+                </div>
+
+                <div class="setting-group" id="color-settings" style="display: none;">
+                    <label for="color-depth">GŁĘBIA KOLORÓW:</label>
+                    <select id="color-depth">
+                        <option value="4">4-bit (16 kolorów)</option>
+                        <option value="8" selected>8-bit (256 kolorów)</option>
+                        <option value="24">24-bit (True Color)</option>
+                    </select>
+                </div>
+
+                <div class="setting-group">
+                    <label>
+                        <input type="checkbox" id="invert" style="width: auto;">
+                        Odwróć kolory
+                    </label>
+                </div>
+
+                <div class="setting-group" id="glow-setting">
+                    <label>
+                        <input type="checkbox" id="glow" checked style="width: auto;">
+                        Efekt świecenia
+                    </label>
+                </div>
+
+                <div class="info">
+                    <strong>CORS:</strong> Niektóre streamy mogą być zablokowane.<br>
+                    <strong>Rozwiązanie:</strong> Użyj kamery lub lokalnego pliku!<br>
+                    <br>
+                    <strong>Testowe URLe (działają):</strong><br>
+                    • <span style="font-size: 9px;">https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8</span><br>
+                    • <span style="font-size: 9px;">https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden video and canvas elements -->
+    <video id="video" crossorigin="anonymous" autoplay playsinline></video>
+    <canvas id="canvas"></canvas>
+
+    <script>
+        // ASCII character sets
+        const ASCII_SETS = {
+            standard: ' .:-=+*#%@',
+            detailed: ' .\'`^",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$',
+            blocks: ' ░▒▓█▓▒░ ▄▀',
+            simple: ' .+*@'
+        };
+
+        const COLOR_SCHEMES = {
+            green: { color: '#0f0', shadow: '#0f0', bg: '#000' },
+            amber: { color: '#ffb000', shadow: '#ffb000', bg: '#000' },
+            white: { color: '#fff', shadow: '#fff', bg: '#000' },
+            cyan: { color: '#0ff', shadow: '#0ff', bg: '#000' },
+            red: { color: '#f00', shadow: '#f00', bg: '#000' }
+        };
+
+        // State
+        let isStreaming = false;
+        let animationId = null;
+        let lastFrameTime = 0;
+        let frameCount = 0;
+        let lastFpsUpdate = 0;
+
+        // Elements
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const asciiOutput = document.getElementById('ascii-output');
+        const statusIndicator = document.getElementById('status-indicator');
+        const statusText = document.getElementById('status-text');
+        const fpsDisplay = document.getElementById('fps-display');
+
+        // Set initial volume
+        video.volume = 0.8; // 80%
+
+        // Controls
+        const btnStart = document.getElementById('btn-start');
+        const btnStop = document.getElementById('btn-stop');
+        const btnMute = document.getElementById('btn-mute');
+        const btnSnapshot = document.getElementById('btn-snapshot');
+        const btnFullscreen = document.getElementById('btn-fullscreen');
+
+        // Settings
+        const streamSource = document.getElementById('stream-source');
+        const streamUrl = document.getElementById('stream-url');
+        const tvChannel = document.getElementById('tv-channel');
+        const fileInput = document.getElementById('file-input');
+        const urlGroup = document.getElementById('url-group');
+        const channelGroup = document.getElementById('channel-group');
+        const fileGroup = document.getElementById('file-group');
+        const colorMode = document.getElementById('color-mode');
+        const colorDepth = document.getElementById('color-depth');
+        const monoSettings = document.getElementById('mono-settings');
+        const colorSettings = document.getElementById('color-settings');
+        const glowSetting = document.getElementById('glow-setting');
+        const asciiWidth = document.getElementById('ascii-width');
+        const asciiHeight = document.getElementById('ascii-height');
+        const fontSize = document.getElementById('font-size');
+        const brightness = document.getElementById('brightness');
+        const contrast = document.getElementById('contrast');
+        const volume = document.getElementById('volume');
+        const charset = document.getElementById('charset');
+        const colorScheme = document.getElementById('color-scheme');
+        const invertCheckbox = document.getElementById('invert');
+        const glowCheckbox = document.getElementById('glow');
+
+        // Settings displays
+        const widthValue = document.getElementById('width-value');
+        const heightValue = document.getElementById('height-value');
+        const fontValue = document.getElementById('font-value');
+        const brightnessValue = document.getElementById('brightness-value');
+        const contrastValue = document.getElementById('contrast-value');
+        const volumeValue = document.getElementById('volume-value');
+        const charsetPreview = document.getElementById('charset-preview');
+
+        // Update setting displays
+        asciiWidth.addEventListener('input', e => widthValue.textContent = e.target.value);
+        asciiHeight.addEventListener('input', e => heightValue.textContent = e.target.value);
+        fontSize.addEventListener('input', e => {
+            const val = e.target.value;
+            fontValue.textContent = val + 'px';
+            asciiOutput.style.fontSize = val + 'px';
+            asciiOutput.style.lineHeight = val + 'px';
+        });
+        brightness.addEventListener('input', e => brightnessValue.textContent = e.target.value + '%');
+        contrast.addEventListener('input', e => contrastValue.textContent = e.target.value + '%');
+        
+        // Volume control
+        volume.addEventListener('input', e => {
+            const val = e.target.value;
+            volumeValue.textContent = val + '%';
+            video.volume = val / 100;
+        });
+        contrast.addEventListener('input', e => contrastValue.textContent = e.target.value + '%');
+        
+        charset.addEventListener('change', e => {
+            charsetPreview.textContent = ASCII_SETS[e.target.value];
+        });
+
+        colorScheme.addEventListener('change', updateColorScheme);
+        invertCheckbox.addEventListener('change', updateColorScheme);
+        glowCheckbox.addEventListener('change', updateColorScheme);
+
+        // Handle source selection
+        streamSource.addEventListener('change', () => {
+            const source = streamSource.value;
+            urlGroup.style.display = source === 'url' ? 'block' : 'none';
+            channelGroup.style.display = source === 'channel' ? 'block' : 'none';
+            fileGroup.style.display = source === 'file' ? 'block' : 'none';
+        });
+
+        // Handle color mode selection
+        colorMode.addEventListener('change', () => {
+            const mode = colorMode.value;
+            const isColor = mode === 'color';
+            monoSettings.style.display = isColor ? 'none' : 'block';
+            colorSettings.style.display = isColor ? 'block' : 'none';
+            glowSetting.style.display = isColor ? 'none' : 'block';
+            
+            if (isColor) {
+                asciiOutput.classList.add('color-mode');
+            } else {
+                asciiOutput.classList.remove('color-mode');
+                updateColorScheme();
+            }
+        });
+
+        // Handle file input
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const url = URL.createObjectURL(file);
+                video.src = url;
+            }
+        });
+
+        function updateColorScheme() {
+            const scheme = COLOR_SCHEMES[colorScheme.value];
+            const invert = invertCheckbox.checked;
+            const glow = glowCheckbox.checked;
+
+            asciiOutput.style.color = invert ? scheme.bg : scheme.color;
+            asciiOutput.style.background = invert ? scheme.color : scheme.bg;
+            asciiOutput.style.textShadow = glow ? `0 0 5px ${scheme.shadow}` : 'none';
+
+            document.body.style.background = scheme.bg;
+        }
+
+        // Start streaming
+        btnStart.addEventListener('click', async () => {
+            const source = streamSource.value;
+
+            try {
+                if (source === 'webcam') {
+                    // Use webcam
+                    const stream = await navigator.mediaDevices.getUserMedia({ 
+                        video: { 
+                            width: { ideal: 1280 },
+                            height: { ideal: 720 }
+                        },
+                        audio: true  // Enable audio from webcam
+                    });
+                    video.srcObject = stream;
+                    await video.play();
+                    
+                } else if (source === 'file') {
+                    // File already loaded via input
+                    if (!video.src) {
+                        alert('Wybierz plik wideo!');
+                        return;
+                    }
+                    await video.play();
+                    
+                } else if (source === 'channel') {
+                    // TV Channel
+                    const url = tvChannel.value;
+                    if (!url) {
+                        alert('Wybierz kanał TV!');
+                        return;
+                    }
+
+                    // Use hls.js for channels
+                    if (window.Hls && Hls.isSupported()) {
+                        const hls = new Hls({
+                            xhrSetup: function(xhr, url) {
+                                xhr.withCredentials = false;
+                            }
+                        });
+                        hls.loadSource(url);
+                        hls.attachMedia(video);
+                        window.currentHls = hls;
+                    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                        video.src = url;
+                    } else {
+                        alert('Twoja przeglądarka nie obsługuje streamów HLS. Użyj Chrome lub Safari.');
+                        return;
+                    }
+
+                    await video.play();
+                    
+                } else if (source === 'url') {
+                    // Custom URL stream
+                    const url = streamUrl.value.trim();
+                    if (!url) {
+                        alert('Podaj URL streamu!');
+                        return;
+                    }
+
+                    // Check if HLS is supported
+                    if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                        video.src = url;
+                    } else if (window.Hls && Hls.isSupported()) {
+                        // Use hls.js if available
+                        const hls = new Hls();
+                        hls.loadSource(url);
+                        hls.attachMedia(video);
+                        window.currentHls = hls;
+                    } else {
+                        // Fallback - try direct
+                        video.src = url;
+                    }
+
+                    await video.play();
+                }
+
+                startAsciiRendering();
+
+                btnStart.disabled = true;
+                btnStop.disabled = false;
+                statusIndicator.className = 'status-indicator live';
+                statusText.textContent = 'NA ŻYWO';
+                isStreaming = true;
+
+            } catch (error) {
+                console.error('Error starting stream:', error);
+                let errorMsg = 'Błąd: ' + error.message;
+                
+                if (error.name === 'NotAllowedError') {
+                    errorMsg = 'Odmowa dostępu do kamery. Zezwól na dostęp w przeglądarce.';
+                } else if (error.name === 'NotFoundError') {
+                    errorMsg = 'Nie znaleziono kamery. Sprawdź czy kamera jest podłączona.';
+                }
+                
+                alert(errorMsg);
+            }
+        });
+
+        // Stop streaming
+        btnStop.addEventListener('click', () => {
+            stopStreaming();
+        });
+
+        // Mute/Unmute audio
+        btnMute.addEventListener('click', () => {
+            video.muted = !video.muted;
+            if (video.muted) {
+                btnMute.textContent = '🔇 WYCISZONE';
+                btnMute.style.opacity = '0.6';
+            } else {
+                btnMute.textContent = '🔊 DŹWIĘK';
+                btnMute.style.opacity = '1';
+            }
+        });
+
+        function stopStreaming() {
+            isStreaming = false;
+            video.pause();
+            
+            // Stop webcam stream
+            if (video.srcObject) {
+                const tracks = video.srcObject.getTracks();
+                tracks.forEach(track => track.stop());
+                video.srcObject = null;
+            }
+            
+            // Stop HLS
+            if (window.currentHls) {
+                window.currentHls.destroy();
+                window.currentHls = null;
+            }
+            
+            video.src = '';
+            
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+
+            btnStart.disabled = false;
+            btnStop.disabled = true;
+            statusIndicator.className = 'status-indicator offline';
+            statusText.textContent = 'OFFLINE';
+            asciiOutput.textContent = '░▒▓█▓▒░ STREAM ZATRZYMANY ░▒▓█▓▒░';
+        }
+
+        // Start ASCII rendering loop
+        function startAsciiRendering() {
+            const render = (timestamp) => {
+                if (!isStreaming) return;
+
+                // Calculate FPS
+                frameCount++;
+                if (timestamp - lastFpsUpdate >= 1000) {
+                    fpsDisplay.textContent = frameCount;
+                    frameCount = 0;
+                    lastFpsUpdate = timestamp;
+                }
+
+                // Render ASCII
+                if (video.readyState === video.HAVE_ENOUGH_DATA) {
+                    const result = videoToAscii();
+                    if (colorMode.value === 'color') {
+                        asciiOutput.innerHTML = result;
+                    } else {
+                        asciiOutput.textContent = result;
+                    }
+                }
+
+                animationId = requestAnimationFrame(render);
+            };
+
+            animationId = requestAnimationFrame(render);
+        }
+
+        // Convert video frame to ASCII
+        function videoToAscii() {
+            const width = parseInt(asciiWidth.value);
+            const height = parseInt(asciiHeight.value);
+            const chars = ASCII_SETS[charset.value];
+            const brightnessVal = parseInt(brightness.value) / 100;
+            const contrastVal = parseInt(contrast.value) / 100;
+            const mode = colorMode.value;
+
+            // Set canvas size
+            canvas.width = width;
+            canvas.height = height;
+
+            // Draw video frame to canvas
+            ctx.drawImage(video, 0, 0, width, height);
+
+            // Get image data
+            const imageData = ctx.getImageData(0, 0, width, height);
+            const pixels = imageData.data;
+
+            if (mode === 'color') {
+                // Color ASCII mode
+                return videoToColorAscii(pixels, width, height, chars, brightnessVal, contrastVal);
+            } else {
+                // Monochrome ASCII mode
+                return videoToMonoAscii(pixels, width, height, chars, brightnessVal, contrastVal);
+            }
+        }
+
+        // Monochrome ASCII conversion
+        function videoToMonoAscii(pixels, width, height, chars, brightnessVal, contrastVal) {
+            let ascii = '';
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    const offset = (y * width + x) * 4;
+                    const r = pixels[offset];
+                    const g = pixels[offset + 1];
+                    const b = pixels[offset + 2];
+
+                    // Calculate grayscale
+                    let gray = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+
+                    // Apply brightness and contrast
+                    gray = gray * brightnessVal;
+                    gray = (gray - 0.5) * contrastVal + 0.5;
+                    gray = Math.max(0, Math.min(1, gray));
+
+                    // Map to ASCII character
+                    const charIndex = Math.floor(gray * (chars.length - 1));
+                    ascii += chars[charIndex];
+                }
+                ascii += '\n';
+            }
+            return ascii;
+        }
+
+        // Color ASCII conversion
+        function videoToColorAscii(pixels, width, height, chars, brightnessVal, contrastVal) {
+            const depth = parseInt(colorDepth.value);
+            let html = '';
+            
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    const offset = (y * width + x) * 4;
+                    let r = pixels[offset];
+                    let g = pixels[offset + 1];
+                    let b = pixels[offset + 2];
+
+                    // Apply brightness and contrast
+                    r = Math.min(255, r * brightnessVal);
+                    g = Math.min(255, g * brightnessVal);
+                    b = Math.min(255, b * brightnessVal);
+
+                    r = Math.max(0, Math.min(255, (r - 128) * contrastVal + 128));
+                    g = Math.max(0, Math.min(255, (g - 128) * contrastVal + 128));
+                    b = Math.max(0, Math.min(255, (b - 128) * contrastVal + 128));
+
+                    // Quantize colors based on depth
+                    if (depth == 4) {
+                        // 16 colors
+                        r = Math.round(r / 128) * 128;
+                        g = Math.round(g / 128) * 128;
+                        b = Math.round(b / 128) * 128;
+                    } else if (depth == 8) {
+                        // 256 colors (6x6x6 cube)
+                        r = Math.round(r / 51) * 51;
+                        g = Math.round(g / 51) * 51;
+                        b = Math.round(b / 51) * 51;
+                    }
+                    // depth == 24: true color, no quantization
+
+                    // Calculate brightness for character selection
+                    const gray = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+                    const charIndex = Math.floor(gray * (chars.length - 1));
+                    const char = chars[charIndex];
+
+                    // Create colored character
+                    const color = `rgb(${Math.floor(r)},${Math.floor(g)},${Math.floor(b)})`;
+                    html += `<span style="color:${color}">${char}</span>`;
+                }
+                html += '\n';
+            }
+            
+            return html;
+        }
+
+        // Snapshot
+        btnSnapshot.addEventListener('click', () => {
+            if (!isStreaming) return;
+
+            const ascii = asciiOutput.textContent;
+            const blob = new Blob([ascii], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `tvp_ascii_${Date.now()}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        // Fullscreen
+        btnFullscreen.addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        });
+
+        // Initialize
+        updateColorScheme();
+    </script>
+
+    <!-- Optional: HLS.js for better HLS support -->
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+</body>
+</html>

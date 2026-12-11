@@ -56,11 +56,32 @@
         .c-deco { background: #000; color: #f0f; }        /* MAGENTA on BLACK */
         .c-art { background: #000; color: #0ff; }         /* CYAN on BLACK */
         .c-price-box { background: #ff0; color: #000; }   /* BLACK on YELLOW */
+        
+        /* Semi-transparent BLOKHAUZNET logo overlay */
+        #logo-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+            opacity: 0.08;
+            font-family: 'Courier New', monospace;
+            font-size: 10px;
+            line-height: 10px;
+            white-space: pre;
+            color: #0ff;
+            overflow: hidden;
+        }
     </style>
 </head>
 <body>
     <div id="container">
-        <pre id="screen"><div id="content"></div></pre>
+        <pre id="screen">
+            <div id="logo-overlay"></div>
+            <div id="content"></div>
+        </pre>
     </div>
     <script src="js/app.js"></script>
 </body>

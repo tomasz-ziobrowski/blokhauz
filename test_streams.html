@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test TV Streams</title>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+</head>
+<body>
+    <h1>Testing TV Streams</h1>
+    <div id="log"></div>
+    <video id="test" width="320" height="240" controls></video>
+    
+    <script>
+        const log = document.getElementById('log');
+        const video = document.getElementById('test');
+        
+        const sources = [
+            { url: 'https://ireplay.tv/test/blender.m3u8', name: 'iReplay 24/7 (NEW URL)' },
+            { url: 'https://stream.4fun.tv:8888/hls/4f_high/index.m3u8', name: '4Fun TV' },
+            { url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', name: 'Test Stream' },
+        ];
+        
+        async function testSource(source) {
+            log.innerHTML += `<p>Testing: ${source.name}...</p>`;
+            
+            if (Hls.isSupported()) {
+                const hls = new Hls();
+                
+                return new Promise((resolve) => {
+                    hls.on(Hls.Events.MANIFEST_PARSED, () => {
+                        log.innerHTML += `<p style="color:green">✓ ${source.name} - OK!</p>`;
+                        hls.destroy();
+                        resolve(true);
+                    });
+                    
+                    hls.on(Hls.Events.ERROR, (event, data) => {
+                        if (data.fatal) {
+                            log.innerHTML += `<p style="color:red">✗ ${source.name} - FAILED: ${data.type}</p>`;
+                            hls.destroy();
+                            resolve(false);
+                        }
+                    });
+                    
+                    setTimeout(() => {
+                        log.innerHTML += `<p style="color:orange">⚠ ${source.name} - TIMEOUT</p>`;
+                        hls.destroy();
+                        resolve(false);
+                    }, 5000);
+                    
+                    hls.loadSource(source.url);
+                    hls.attachMedia(video);
+                });
+            }
+        }
+        
+        async function testAll() {
+            for (const source of sources) {
+                await testSource(source);
+            }
+            log.innerHTML += '<h2>Testing complete!</h2>';
+        }
+        
+        testAll();
+    </script>
+</body>
+</html>

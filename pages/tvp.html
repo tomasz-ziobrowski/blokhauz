@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARCHIWUM — BLOKHAUZ 3</title>
+    <!-- HLS.js for streaming support -->
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            background: #000;
+            color: #fff;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            width: 100vw;
+            height: 100vh;
+            font-family: 'Courier New', monospace;
+            padding: 10px;
+            margin: 0;
+        }
+        #container {
+            width: 100ch;
+            height: 50em;
+            background: #000;
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            position: relative;
+            border: none;
+            box-shadow: none;
+        }
+        #header {
+            background: #0ff;
+            color: #000;
+            padding: 0;
+            text-align: center;
+            font-weight: bold;
+            font-size: 14px;
+            line-height: 1.2;
+            height: auto;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 1;
+        }
+        #ascii-output {
+            flex: 1;
+            font-family: 'Courier New', monospace;
+            font-size: 10px;
+            line-height: 10px;
+            white-space: pre;
+            background: #000;
+            overflow: hidden;
+            padding: 0;
+            margin: 0;
+            position: relative;
+            z-index: 1;
+        }
+        #ascii-output span {
+            white-space: pre;
+            display: inline-block;
+        }
+        #footer {
+            background: #0f0;
+            color: #000;
+            padding: 0;
+            font-size: 12px;
+            text-align: center;
+            line-height: 1.2;
+            height: auto;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 1;
+        }
+        video, canvas {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div id="header">▓▒░ ARCHIWUM — TRANSMISJA LIVE ░▒▓</div>
+        <pre id="ascii-output">Ładowanie materiałów archiwalnych...
+
+Kliknij aby uruchomić video z dźwiękiem.
+Naciśnij Esc lub Q aby wrócić.</pre>
+        <div id="footer">█ LIVE █ ESC=COFNIJ  Q=WYJŚCIE  KLIK=DŹWIĘK █</div>
+    </div>
+    
+    <video id="video" crossorigin="anonymous" autoplay playsinline loop></video>
+    <canvas id="canvas"></canvas>
+
+    <script>
+        // Elements
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const asciiOutput = document.getElementById('ascii-output');
+        
+        let isRendering = false;
+        let width, height;
+        
+        // Auto-calculate dimensions based on container
+        function calculateDimensions() {
+            const container = document.getElementById('ascii-output');
+            const charWidth = 10;
+            const charHeight = 10;
+            
+            // Get actual container size
+            const containerWidth = container.clientWidth;
+            const containerHeight = container.clientHeight;
+            
+            width = Math.floor(containerWidth / charWidth);
+            height = Math.floor(containerHeight / charHeight);
+            
+            console.log(`ASCII dimensions: ${width}x${height}`);
+        }
+        
+        // ASCII characters (classic ASCII gradient)
+        const ASCII_CHARS = ' .:-=+*#%@';
+        
+        // 8-bit color quantization (256 colors)
+        function quantizeColor8bit(r, g, b) {
+            const rIndex = Math.floor(r / 51);
+            const gIndex = Math.floor(g / 51);
+            const bIndex = Math.floor(b / 51);
+            return {
+                r: rIndex * 51,
+                g: gIndex * 51,
+                b: bIndex * 51
+            };
+        }
+        
+        // Video to colored ASCII with background color
+        function videoToAscii() {
+            if (video.readyState !== video.HAVE_ENOUGH_DATA) return;
+            
+            canvas.width = width;
+            canvas.height = height;
+            ctx.drawImage(video, 0, 0, width, height);
+            
+            const imageData = ctx.getImageData(0, 0, width, height);
+            const pixels = imageData.data;
+            
+            let html = '';
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    const offset = (y * width + x) * 4;
+                    const r = pixels[offset];
+                    const g = pixels[offset + 1];
+                    const b = pixels[offset + 2];
+                    
+                    // Calculate grayscale for character selection
+                    const gray = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+                    const charIndex = Math.min(ASCII_CHARS.length - 1, Math.floor(gray * ASCII_CHARS.length));
+                    const char = ASCII_CHARS[charIndex];
+                    
+                    // Quantize to 8-bit color
+                    const color = quantizeColor8bit(r, g, b);
+                    
+                    // Use BACKGROUND color instead of text color (like in screenshot)
+                    html += `<span style="background:rgb(${color.r},${color.g},${color.b});color:#000">${char}</span>`;
+                }
+                html += '\n';
+            }
+            
+            asciiOutput.innerHTML = html;
+        }
+        
+        // Start rendering loop
+        function startRendering() {
+            if (isRendering) return;
+            isRendering = true;
+            
+            function render() {
+                if (!isRendering) return;
+                videoToAscii();
+                requestAnimationFrame(render);
+            }
+            render();
+        }
+        
+        // Auto-start video
+        async function autoStart() {
+            // Try multiple video sources in order - iReplay first (Blender Movies, NOT Big Bunny!)
+            const sources = [
+                // 🎬 iReplay 24/7 Blender Movies - FREE, NO CORS, continuous since 2021
+                // NEW URL (old one returned 403) - Multi-bitrate adaptive streaming
+                { url: 'https://ireplay.tv/test/blender.m3u8', type: 'hls', name: 'Archiwum 24/7' },
+                // 🎬 iReplay HD only (single bitrate 1080p)
+                { url: 'https://ireplay.tv/test/hd_blender.m3u8', type: 'hls', name: 'Archiwum HD' },
+                // 🎬 More free streams without CORS
+                { url: 'https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8', type: 'hls', name: 'Tears of Steel' },
+                { url: 'https://bitdash-a.akamaized.net/content/sintel/hls/playlist.m3u8', type: 'hls', name: 'Sintel' },
+                // 🇵🇱 Polski kanał muzyczny 4Fun TV (may have CORS block on GitHub Pages)
+                { url: 'https://stream.4fun.tv:8888/hls/4f_high/index.m3u8', type: 'hls', name: '4Fun TV' },
+                // 🇵🇱 Republika TV (may have CORS block)
+                { url: 'https://ec08.luz1.cache.orange.pl/jupiter/o2-cl7/live/tvrepublika/live-tvrepublika-1700k.m3u8', type: 'hls', name: 'Republika TV' },
+                // Webcam (ostateczny fallback)
+                { url: 'webcam', type: 'webcam', name: 'Kamera' }
+            ];
+            
+            for (const source of sources) {
+                try {
+                    console.log('→ Trying source:', source.name, source.url);
+                    asciiOutput.textContent = `ARCHIWUM\n\nPróbuję: ${source.name}...\n\nProszę czekać.`;
+                    
+                    if (source.type === 'webcam') {
+                        // Use webcam as fallback
+                        const stream = await navigator.mediaDevices.getUserMedia({ 
+                            video: { width: { ideal: 640 }, height: { ideal: 480 } },
+                            audio: true
+                        });
+                        video.srcObject = stream;
+                        video.muted = false; // Webcam with sound
+                    } else if (source.type === 'hls') {
+                        // Try HLS stream
+                        if (Hls.isSupported()) {
+                            const hls = new Hls({
+                                xhrSetup: function(xhr) {
+                                    xhr.withCredentials = false;
+                                }
+                            });
+                            hls.loadSource(source.url);
+                            hls.attachMedia(video);
+                            window.currentHls = hls;
+                            
+                            // Wait for HLS to be ready
+                            await new Promise((resolve, reject) => {
+                                hls.on(Hls.Events.MANIFEST_PARSED, resolve);
+                                hls.on(Hls.Events.ERROR, (event, data) => {
+                                    if (data.fatal) {
+                                        reject(new Error('HLS error: ' + data.type));
+                                    }
+                                });
+                                setTimeout(() => reject(new Error('HLS timeout')), 5000);
+                            });
+                        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                            // Native HLS support (Safari)
+                            video.src = source.url;
+                        } else {
+                            throw new Error('HLS not supported');
+                        }
+                    } else {
+                        // Direct MP4
+                        video.src = source.url;
+                    }
+                    
+                    video.loop = true;
+                    video.volume = 0.7;
+                    video.muted = (source.type !== 'webcam'); // Mute streams, not webcam
+                    
+                    // Wait for video to load
+                    video.addEventListener('loadeddata', () => {
+                        console.log('✓ Video loaded successfully:', source.name, source.url);
+                        asciiOutput.textContent = `ARCHIWUM — ${source.name}\n\nŁadowanie transmisji...\n\nKliknij aby włączyć dźwięk.`;
+                        startRendering();
+                    }, { once: true });
+                    
+                    // Try to play
+                    await video.play();
+                    
+                    // Success! Stop trying other sources
+                    console.log('✓✓✓ Successfully started:', source.name);
+                    return;
+                    
+                } catch (err) {
+                    console.warn('✗ Failed to load source:', source.name, err.message);
+                    // Clean up and try next source
+                    if (window.currentHls) {
+                        window.currentHls.destroy();
+                        window.currentHls = null;
+                    }
+                    video.src = '';
+                    continue;
+                }
+            }
+            
+            // All sources failed
+            asciiOutput.textContent = 'ARCHIWUM\n\n' +
+                                     'Wszystkie źródła video nie działają.\n' +
+                                     'Sprawdź połączenie internetowe.\n\n' +
+                                     'Kliknij aby spróbować ponownie.\n' +
+                                     'Naciśnij Esc lub Q aby wrócić.';
+                                     
+            // Allow retry on click
+            document.addEventListener('click', () => {
+                asciiOutput.textContent = 'Próbuję ponownie...';
+                autoStart();
+            }, { once: true });
+        }
+        
+        // Click to unmute or retry
+        document.addEventListener('click', async () => {
+            if (video.paused) {
+                video.muted = false;
+                try {
+                    await video.play();
+                    startRendering();
+                } catch (err) {
+                    console.error('Play error:', err);
+                }
+            } else {
+                // Toggle mute
+                video.muted = !video.muted;
+            }
+        });
+        
+        // Handle video errors
+        video.addEventListener('error', (e) => {
+            console.error('Video error:', e);
+            asciiOutput.textContent = 'BŁĄD VIDEO\n\n' +
+                                     'Próbuję alternatywne źródło...\n' +
+                                     'Naciśnij Esc lub Q aby wrócić.';
+        });
+        
+        // ESC or Q to go back
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' || e.key === 'q' || e.key === 'Q') {
+                isRendering = false;
+                
+                // Clean up video
+                if (video.srcObject) {
+                    const tracks = video.srcObject.getTracks();
+                    tracks.forEach(track => track.stop());
+                }
+                if (window.currentHls) {
+                    window.currentHls.destroy();
+                }
+                
+                window.location.href = '../index.html';
+            }
+        });
+        
+        // Start after DOM is ready
+        setTimeout(() => {
+            calculateDimensions();
+            autoStart();
+        }, 100);
+    </script>
+</body>
+</html>

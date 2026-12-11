@@ -1,0 +1,114 @@
+<!-- 
+    PRZYKŁAD: tvp.html z CORS proxy
+    
+    Ten plik pokazuje jak dodać obsługę CORS proxy dla polskich kanałów TV.
+    
+    UŻYCIE:
+    1. Skopiuj ten plik do tvp.html (nadpisz obecny)
+    2. Ustaw PROXY_URL na swojego workera Cloudflare lub publiczne proxy
+    3. Ustaw USE_PROXY = true
+    4. Polskie kanały powinny działać!
+    
+    UWAGA: 
+    - Publiczne proxy mogą przestać działać
+    - Zalecane: własny Cloudflare Worker (patrz PROXY_CLOUDFLARE.js)
+-->
+
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARCHIWUM — BLOKHAUZ 3</title>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <style>
+        /* ... (skopiuj style z oryginalnego tvp.html) ... */
+    </style>
+</head>
+<body>
+    <!-- ... (skopiuj HTML z oryginalnego tvp.html) ... -->
+    
+    <script>
+        // ============================================================
+        // KONFIGURACJA PROXY
+        // ============================================================
+        
+        const USE_PROXY = true; // Włącz dla GitHub Pages
+        
+        // Wybierz jedno:
+        const PROXY_URL = 'https://corsproxy.io/?'; // Publiczne (może przestać działać)
+        // const PROXY_URL = 'https://twoj-worker.workers.dev/?url='; // Cloudflare Workers (zalecane)
+        // const PROXY_URL = 'https://api.allorigins.win/raw?url='; // Alternatywa
+        
+        // ============================================================
+        
+        // ... reszta kodu z tvp.html ...
+        
+        // W funkcji autoStart(), zmodyfikuj część HLS loading:
+        
+        async function autoStart() {
+            const sources = [
+                // Polskie kanały najpierw (z proxy)
+                { url: 'https://stream.4fun.tv:8888/hls/4f_high/index.m3u8', type: 'hls', name: '4Fun TV', needsProxy: true },
+                { url: 'https://ec08.luz1.cache.orange.pl/jupiter/o2-cl7/live/tvrepublika/live-tvrepublika-1700k.m3u8', type: 'hls', name: 'Republika TV', needsProxy: true },
+                // Bez proxy (działają zawsze)
+                { url: 'https://cph-p2p-msl.akamaized.net/hls/live/2000341/test/master.m3u8', type: 'hls', name: 'Archiwum 24/7', needsProxy: false },
+                // ... etc
+            ];
+            
+            for (const source of sources) {
+                try {
+                    console.log('→ Trying source:', source.name);
+                    
+                    if (source.type === 'hls') {
+                        if (Hls.isSupported()) {
+                            const hls = new Hls();
+                            
+                            // PROXY LOGIC
+                            let finalUrl = source.url;
+                            if (USE_PROXY && source.needsProxy) {
+                                finalUrl = PROXY_URL + encodeURIComponent(source.url);
+                                console.log('  Using proxy:', finalUrl);
+                            }
+                            
+                            hls.loadSource(finalUrl);
+                            hls.attachMedia(video);
+                            window.currentHls = hls;
+                            
+                            await new Promise((resolve, reject) => {
+                                hls.on(Hls.Events.MANIFEST_PARSED, resolve);
+                                hls.on(Hls.Events.ERROR, (event, data) => {
+                                    if (data.fatal) reject(new Error('HLS error'));
+                                });
+                                setTimeout(() => reject(new Error('Timeout')), 5000);
+                            });
+                        }
+                    }
+                    
+                    video.addEventListener('loadeddata', () => {
+                        console.log('✓ Video loaded:', source.name);
+                        startRendering();
+                    }, { once: true });
+                    
+                    await video.play();
+                    console.log('✓✓✓ Success:', source.name);
+                    return;
+                    
+                } catch (err) {
+                    console.warn('✗ Failed:', source.name, err.message);
+                    if (window.currentHls) {
+                        window.currentHls.destroy();
+                        window.currentHls = null;
+                    }
+                    continue;
+                }
+            }
+            
+            // All failed
+            asciiOutput.textContent = 'Wszystkie źródła nie działają.\nSpróbuj:\n1. Sprawdź internet\n2. Ustaw własny Cloudflare Worker\n3. Zobacz CORS_SOLUTIONS.md';
+        }
+        
+        // ... reszta kodu ...
+    </script>
+</body>
+</html>

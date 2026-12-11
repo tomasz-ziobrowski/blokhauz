@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head><meta charset="UTF-8"><title>Konfiguracja ekranów — Pchli Targ Blokhauz 3</title></head>
+<body>
+
+<!--
+  screens.html — wszystkie konfigurowalny tekst i metadane ekranów telegazety.
+  Każda sekcja <section class="screen"> opisuje jeden ekran.
+
+  Atrybuty sekcji:
+    id          — klucz nawigacji (page key), np. "ogloszenia", "cytaty"
+    data-page   — numer strony telegazety
+    data-title  — tytuł w nagłówku
+
+  Wewnętrzne elementy:
+    <meta name="hint" content="...">        — pasek podpowiedzi nawigacji
+    <meta name="col-header" content="...">  — nagłówek kolumn (BBS listing)
+    <meta name="loot-opis" content="...">   — opis dla loot item (2 linie, \n = separator)
+    <meta name="loot-sprzedawca" content="..."> — sprzedawca loot item
+    <meta name="splash-blink" content="..."> — tekst migający na splash
+    <ul class="bullets">                    — sekwencja dekoratorów (bullets/OPEN/CLOSE)
+    <ul class="cat-colors">                 — sekwencja kolorów kategorii (string stałych)
+    <table class="weather-icons">           — ikony pogody ASCII (klucz + 5 wierszy)
+    <ul class="col-header-fmt">             — format wiersza nagłówka (BBS)
+-->
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     GLOBALNE — znaki dekoracyjne używane w wielu ekranach
+     ═══════════════════════════════════════════════════════════════════════ -->
+<section id="global-deco">
+  <h1>GLOBALNE DEKORACJE</h1>
+  <!-- separator gradient powtarzany przez całą szerokość terminala -->
+  <meta name="separator-pattern" content="░▒▓█▓▒░">
+  <!-- wypełnienie paska ticker między wiadomościami -->
+  <meta name="ticker-separator" content="   ░▒▓░   ">
+  <!-- border chrome ekranów telegazety: lewy-dense, lewy-light, prawy-light, prawy-dense -->
+  <meta name="chrome-left-dense" content="▓">
+  <meta name="chrome-left-light" content="░">
+  <meta name="chrome-right-light" content="░">
+  <meta name="chrome-right-dense" content="▓">
+  <!-- etykiety w szczególe ogłoszenia -->
+  <meta name="label-stan" content="█ STAN:      ">
+  <meta name="label-sprzedawca" content="█ SPRZEDAWCA:">
+  <!-- prefix prognozy ogólnej (pogoda) -->
+  <meta name="prognoza-prefix" content="░▒▓ ">
+  <!-- słowo kluczowe triggerujące kolor DANGER w alertach pogodowych -->
+  <meta name="alert-danger-keyword" content="OSTRZEŻENIE">
+  <!-- dekorator wróżby w kolumnie prawej -->
+  <meta name="wrozba-bullet" content="▒ ">
+  <!-- pasek tytułowy podglądu kategorii -->
+  <meta name="kategoria-preview-open" content=" ░▒▓ ">
+  <meta name="kategoria-preview-close" content=" ▓▒░ ">
+  <!-- sufiks info w podglądzie kategorii -->
+  <meta name="kategoria-preview-enter" content="ENTER=wejdź">
+  <!-- dekorator nagłówka ogłoszenia towarzyskiego -->
+  <meta name="towarzyskie-header-open" content="▓▒░ ">
+  <meta name="towarzyskie-header-close" content=" ░▒▓">
+  <!-- statusbar: stałe pola HP i RAD -->
+  <meta name="hp-bar" content="████████░░">
+  <meta name="rad-bar" content="██████░░░░">
+  <meta name="statusbar-name" content="BLOKHAUZ-3">
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     SPLASH
+     ═══════════════════════════════════════════════════════════════════════ -->
+<section class="screen" id="splash" data-page="000" data-title="PCHLI TARG BLOKHAUZ 3">
+  <meta name="hint" content=" ENTER=DALEJ  Q=WYJŚCIE">
+  <meta name="splash-blink" content="█▓░  NACIŚNIJ DOWOLNY KLAWISZ  ░▓█">
+  <meta name="screensaver-msg" content="▓▒░  TELEGAZETA BLOKHAUZ 3  ░▒▓">
+  <meta name="load-label" content="▓▒░  ŁADOWANIE STRONY  ░▒▓">
+  <meta name="header-left" content="█▓░  TABLICA OGŁOSZEŃ BLOKHAUZ 3 ░▓█">
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     MENU GŁÓWNE
+     ═══════════════════════════════════════════════════════════════════════ -->
+<section class="screen" id="menu" data-page="100" data-title="MENU GŁÓWNE">
+  <meta name="hint" content=" ←/→ WYBÓR  ENTER/SPACJA WEJDŹ  Q WYJŚCIE ">
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     WYBÓR KATEGORII
+     ═══════════════════════════════════════════════════════════════════════ -->
+<section class="screen" id="kategorie" data-page="109" data-title="WYBIERZ KATEGORIĘ">
+  <meta name="hint" content=" ↑↓←→ NAWIGACJA  ENTER WEJDŹ  ESC MENU ">
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     LISTA OGŁOSZEŃ
+     ═══════════════════════════════════════════════════════════════════════ -->
+<section class="screen" id="ogloszenia" data-page="110" data-title="OGŁOSZENIA">
+  <meta name="hint" content=" ↑↓ NAWIGACJA  ENTER SZCZEGÓŁY  ESC POWRÓT ">
+  <meta name="hint-loot" content=" ↑↓ NAWIGACJA  ENTER SZCZEGÓŁY  ESC POWRÓT  R PRZETASUJ LOOT ">
+  <meta name="col-header" content="  NR    NAZWA                          CENA           STAN       SPRZEDAWCA">
+  <meta name="loot-opis" content="Zawartość loot boxa z Powierzchni.\nLosowana przy każdym wyświetleniu strony.">
+  <meta name="loot-sprzedawca" content="Łowca Skarbów Zenek">
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     SZCZEGÓŁ OGŁOSZENIA
+     ═══════════════════════════════════════════════════════════════════════ -->
+<section class="screen" id="ogloszenie" data-page="110" data-title="OGŁOSZENIE">
+  <meta name="hint" content=" █ ESC POWRÓT DO LISTY █ ">
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     REGULAMIN — STR. 200
+     ═══════════════════════════════════════════════════════════════════════ -->
+<section class="screen" id="regulamin" data-page="200" data-title="REGULAMIN TARGU">
+  <meta name="hint" content=" ESC=COFNIJ  Q=WYJŚCIE">
+  <!-- Dekoratory akapitów — używane cyklicznie -->
+  <ul class="bullets">
+    <li>▓</li><li>▒</li><li>░</li><li>█</li>
+    <li>▄</li><li>▀</li><li>▌</li><li>▐</li>
+  </ul>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     HISTORIA — STR. 201
+     ═══════════════════════════════════════════════════════════════════════ -->
+<section class="screen" id="historia" data-page="201" data-title="O BAZARZE — HISTORIA">
+  <meta name="hint" content=" ESC=COFNIJ  Q=WYJŚCIE">
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     CYTATY — STR. 202
+     ═══════════════════════════════════════════════════════════════════════ -->
+<section class="screen" id="cytaty" data-page="202" data-title="CYTATY DNIA">
+  <meta name="hint" content=" ESC=COFNIJ  Q=WYJŚCIE">
+  <!-- Dekoratory otwierające i zamykające cytat, naprzemiennie -->
+  <ul class="open-brackets">
+    <li>▓▒░ «</li><li>█▒░ «</li><li>░▒▓ «</li>
+  </ul>
+  <ul class="close-brackets">
+    <li>» ░▒▓</li><li>» ░▒█</li><li>» ▓▒░</li>
+  </ul>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     GALERIA ASCII — STR. 203
+     ═══════════════════════════════════════════════════════════════════════ -->
+<section class="screen" id="galeria" data-page="203" data-title="GALERIA TOWARÓW">
+  <meta name="hint" content=" ESC=COFNIJ  Q=WYJŚCIE">
+  <meta name="item-title-open" content="▓ ">
+  <meta name="item-title-close" content=" ▓">
+  <!-- Sekwencja kolorów ramek w galerii — używane cyklicznie -->
+  <ul class="cat-colors">
+    <li>C_ART</li><li>C_CENA</li><li>C_PANEL</li><li>C_DANGER</li>
+  </ul>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     WRÓŻBY I HOROSKOPY — STR. 204
+     ═══════════════════════════════════════════════════════════════════════ -->
+<section class="screen" id="wrozby" data-page="204" data-title="WRÓŻBY I HOROSKOPY">
+  <meta name="hint" content=" ESC=COFNIJ  Q=WYJŚCIE">
+  <meta name="col-left-header" content="▓ HOROSKOP DNIA ▓">
+  <meta name="col-right-header" content="▓ WYROCZNIA ▓">
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     OGŁOSZENIA TOWARZYSKIE — STR. 205
+     ═══════════════════════════════════════════════════════════════════════ -->
+<section class="screen" id="towarzyskie" data-page="205" data-title="OGŁOSZENIA TOWARZYSKIE">
+  <meta name="hint" content=" ESC=COFNIJ  Q=WYJŚCIE">
+  <!-- Sekwencja kolorów nagłówków kategorii towarzyskich -->
+  <ul class="cat-colors">
+    <li>C_CENA</li><li>C_DANGER</li><li>C_PIPBOY</li>
+    <li>C_ART</li><li>C_PANEL</li><li>C_DECO</li>
+  </ul>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     POGODA — STR. 206
+     ═══════════════════════════════════════════════════════════════════════ -->
+<section class="screen" id="pogoda" data-page="206" data-title="PROGNOZA POGODY — SEKTOR B-7">
+  <meta name="hint" content=" ESC=COFNIJ  Q=WYJŚCIE">
+  <!-- Ikony pogody ASCII: klucz data-key + 5 wierszy <td> -->
+  <table class="weather-icons">
+    <tr data-key="█">
+      <td>  █████  </td><td> ███████ </td><td>█████████</td>
+      <td> ███████ </td><td>  █████  </td>
+    </tr>
+    <tr data-key="▓">
+      <td>  ░░░░░  </td><td> ░▒▒▒▒░ </td><td>░▒▓▓▓▒░ </td>
+      <td> ░▒▒▒▒░ </td><td>  ░░░░░  </td>
+    </tr>
+    <tr data-key="▒">
+      <td>   ░░░   </td><td>  ░▒░░░  </td><td> ░▒▓▒░░  </td>
+      <td>  ░▒░░   </td><td>   ░░░   </td>
+    </tr>
+    <tr data-key="░">
+      <td>         </td><td>  ░   ░  </td><td> ░  ░  ░ </td>
+      <td>░   ░   ░</td><td>         </td>
+    </tr>
+    <tr data-key="■">
+      <td>■■■■■■■■■</td><td>■       ■</td><td>■  ■■■  ■</td>
+      <td>■       ■</td><td>■■■■■■■■■</td>
+    </tr>
+  </table>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     TVP INFO — STR. 207
+     Telegazeta z wiadomościami i ogłoszeniami
+     ═══════════════════════════════════════════════════════════════════════ -->
+<section class="screen" id="tvp" data-page="207" data-title="TVP INFO — TELEGAZETA">
+  <meta name="hint" content=" ESC=COFNIJ  Q=WYJŚCIE">
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     STATUSBAR — napisy nawigacji dla każdej strony
+     ═══════════════════════════════════════════════════════════════════════ -->
+<section id="statusbar-nav">
+  <h1>STATUSBAR — PODPOWIEDZI NAWIGACJI</h1>
+  <ul>
+    <li data-page="splash">     ENTER=DALEJ  Q=WYJŚCIE</li>
+    <li data-page="menu">       ←→=WYBÓR  ENTER=WEJDŹ  Q=WYJŚCIE</li>
+    <li data-page="kategorie">  ←→↑↓=WYBÓR  ENTER=WEJDŹ  ESC=COFNIJ</li>
+    <li data-page="ogloszenia"> ↑↓=LISTA  ENTER=SZCZEGÓŁ  ESC=COFNIJ</li>
+    <li data-page="ogloszenie"> ESC=COFNIJ</li>
+    <li data-page="default">    ESC=COFNIJ  Q=WYJŚCIE</li>
+  </ul>
+</section>
+
+</body>
+</html>
